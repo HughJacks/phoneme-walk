@@ -42,6 +42,47 @@ addEventListener("message", e => { if (e.data === "switch-language") toggle(); }
 addEventListener("keydown", e => { if (e.key === "Tab") { e.preventDefault(); toggle(); } });
 for (const frame of Object.values(frames)) frame.addEventListener("load", () => { if (frame === frames[current]) show(current); });
 show(current);
+
+// Demo mode (?demo): the walk plays itself through its own keys: a new word, a few turns through the bag, place,
+// until the word ends; it rests, then the next. Every few words it switches between English and Korean. It never
+// says a word (no Enter / p), and shows as little as it can: no label, no key list, no info, no unsquared trace.
+if (new URLSearchParams(location.search).has("demo")) {
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const rand = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+  const press = key => frames[current].contentDocument.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));
+  const ended = () => !!frames[current].contentDocument.querySelector("#line.done");
+  const minimal = frame => {
+    const b = frame.contentDocument?.body;
+    if (!b) return;
+    b.classList.add("started", "no-trace");  // (started: the key list faded; no-trace: Korean's unsquared line hidden)
+    b.classList.remove("show-hint", "show-info", "show-envelope", "stacked", "switcher");
+    b.style.cursor = "none";
+  };
+  document.getElementById("label").style.display = "none";
+  document.body.style.cursor = "none";
+  Object.values(frames).forEach(f => (f.style.opacity = 0));  // (hidden while they load: no key list flashes)
+  const ready = f => new Promise(r => f.contentDocument?.readyState === "complete" ? r() : f.addEventListener("load", r, { once: true }));
+  (async () => {
+    await Promise.all(Object.values(frames).map(ready));
+    Object.values(frames).forEach(minimal), Object.values(frames).forEach(f => (f.style.opacity = ""));
+    let words = 0, switchAt = rand(3, 5);
+    for (;;) {
+      Object.values(frames).forEach(minimal);
+      press(" ");
+      await wait(1000);
+      for (let placed = 0; !ended(); placed++) {
+        if (placed >= 12) { press("e"); break; }  // (a word that won't end: ended here)
+        const turns = Math.random() < 0.4 ? 0 : rand(1, 4), dir = Math.random() < 0.7 ? "ArrowDown" : "ArrowUp";
+        for (let t = 0; t < turns; t++) { press(dir); await wait(rand(180, 320)); }
+        await wait(rand(350, 700));
+        press("ArrowRight");
+        await wait(rand(600, 1000));
+      }
+      await wait(3200);
+      if (++words >= switchAt) { toggle(); words = 0; switchAt = rand(3, 5); await wait(700); }
+    }
+  })();
+}
 </script>
 </body>
 </html>
