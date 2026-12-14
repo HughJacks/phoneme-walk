@@ -69,17 +69,17 @@ if (new URLSearchParams(location.search).has("demo")) {
     for (;;) {
       Object.values(frames).forEach(minimal);
       press(" ");
-      await wait(1000);
+      await wait(700);
       for (let placed = 0; !ended(); placed++) {
         if (placed >= 12) { press("e"); break; }  // (a word that won't end: ended here)
         const turns = Math.random() < 0.4 ? 0 : rand(1, 4), dir = Math.random() < 0.7 ? "ArrowDown" : "ArrowUp";
-        for (let t = 0; t < turns; t++) { press(dir); await wait(rand(180, 320)); }
-        await wait(rand(350, 700));
+        for (let t = 0; t < turns; t++) { press(dir); await wait(rand(120, 220)); }
+        await wait(rand(250, 480));
         press("ArrowRight");
-        await wait(rand(600, 1000));
+        await wait(rand(400, 700));
       }
-      await wait(3200);
-      if (++words >= switchAt) { toggle(); words = 0; switchAt = rand(3, 5); await wait(700); }
+      await wait(2400);
+      if (++words >= switchAt) { toggle(); words = 0; switchAt = rand(3, 5); await wait(500); }
     }
   })();
 }
